@@ -92,6 +92,25 @@ class FileService {
 	}
 
 	/**
+	 * Resolves a file id within the given user's file tree only. Files the user cannot read
+	 * are reported as not found, so the existence of foreign files is not disclosed.
+	 * @param int $fileId
+	 * @param string $userId
+	 * @return Node
+	 * @throws NoUserException
+	 * @throws NotFoundException
+	 * @throws NotPermittedException
+	 */
+	public function getNodeFromFileIdForUser(int $fileId, string $userId): Node {
+		$userFolder = $this->rootFolder->getUserFolder($userId);
+		$node = $userFolder->getFirstNodeById($fileId);
+		if ($node === null || !$node->isReadable()) {
+			throw new NotFoundException();
+		}
+		return $node;
+	}
+
+	/**
 	 * @param ICachedMountFileInfo $mount
 	 * @param int $fileId
 	 * @return Node|null
