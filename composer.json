@@ -45,7 +45,7 @@
             "composer/package-versions-deprecated": true
         },
         "platform": {
-            "php": "8.2.35"
+            "php": "8.3.37"
         }
     }
 }

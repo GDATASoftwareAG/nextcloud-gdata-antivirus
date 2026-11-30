@@ -18,6 +18,7 @@ use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use VaasSdk\Exceptions\VaasAuthenticationException;
 use VaasSdk\Verdict;
@@ -27,6 +28,7 @@ class ScanController extends Controller {
 	private IAppConfig $config;
 	private VerdictService $verdictService;
 	private FileService $fileService;
+	private IUserSession $userSession;
 
 	public function __construct(
 		$appName,
@@ -35,6 +37,7 @@ class ScanController extends Controller {
 		IAppConfig $config,
 		FileService $fileService,
 		LoggerInterface $logger,
+		IUserSession $userSession,
 	) {
 		parent::__construct($appName, $request);
 
@@ -42,6 +45,7 @@ class ScanController extends Controller {
 		$this->config = $config;
 		$this->verdictService = $verdictService;
 		$this->fileService = $fileService;
+		$this->userSession = $userSession;
 	}
 
 	/**
@@ -52,6 +56,12 @@ class ScanController extends Controller {
 	#[NoAdminRequired]
 	public function scan(int $fileId): JSONResponse {
 		try {
+			$user = $this->userSession->getUser();
+			if ($user === null) {
+				throw new NotFoundException();
+			}
+			// Only files accessible to the requesting user may be scanned (and thereby tagged or moved).
+			$this->fileService->getNodeFromFileIdForUser($fileId, $user->getUID());
 			$verdict = $this->verdictService->scanFileById($fileId);
 			if ($verdict->verdict === Verdict::MALICIOUS) {
 				try {
